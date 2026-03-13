@@ -118,39 +118,6 @@ const HackerMask = ({ isDarkMode }: { isDarkMode: boolean }) => {
       // Floating animation after intro
       maskRef.current.position.y = Math.sin(t * 2) * 0.1;
       
-      // Fade in and out on mobile based on scroll
-      if (isMobile) {
-        const scrollY = window.scrollY;
-        const fadeStart = 100; // Start fading out after 100px scroll
-        const fadeEnd = 400;   // Completely hidden after 400px scroll
-        
-        let opacity = 1;
-        if (scrollY > fadeStart) {
-          opacity = Math.max(0, 1 - (scrollY - fadeStart) / (fadeEnd - fadeStart));
-        }
-        
-        // Apply opacity to all materials in the mask
-        maskRef.current.traverse((child) => {
-          if (child instanceof THREE.Mesh && child.material) {
-            child.material.transparent = true;
-            child.material.opacity = opacity;
-            
-            // If it's the glowing parts, reduce emissive intensity too
-            if (child.material.emissiveIntensity !== undefined) {
-               child.material.emissiveIntensity = opacity * 0.5;
-            }
-          }
-        });
-      } else {
-         // Reset opacity for desktop just in case of resize
-         maskRef.current.traverse((child) => {
-          if (child instanceof THREE.Mesh && child.material) {
-            child.material.transparent = false;
-            child.material.opacity = 1;
-          }
-        });
-      }
-      
       // Look at mouse
       const mouseTargetX = pointer.x * 0.3;
       const mouseTargetY = pointer.y * 0.3;
@@ -213,31 +180,16 @@ const ParallaxRig = ({ children }: { children: React.ReactNode }) => {
   useFrame((state) => {
     if (!groupRef.current) return;
 
-    // Scroll parallax
-    const scrollY = window.scrollY;
-    const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
-    const scrollProgress = scrollY / maxScroll;
-
-    // Target position: Move the scene up slightly as we scroll down
-    const targetPosY = scrollProgress * 2.5; 
-    
-    // Target rotation: Tilt the scene based on scroll
-    const targetRotX = scrollProgress * Math.PI * 0.15; 
-    
     // Mouse parallax (subtle)
     const mouseX = state.pointer.x * 0.3;
     const mouseY = state.pointer.y * 0.3;
 
-    // Smoothly interpolate position and rotation
-    groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetPosY + mouseY, 0.05);
+    // Smoothly interpolate position and rotation based ONLY on mouse
+    groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, mouseY, 0.05);
     groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, mouseX, 0.05);
     
-    groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetRotX + mouseY, 0.05);
+    groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, mouseY, 0.05);
     groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, mouseX, 0.05);
-    
-    // Slight scale effect to simulate depth
-    const targetScale = 1 - (scrollProgress * 0.2);
-    groupRef.current.scale.setScalar(THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.05));
   });
 
   return <group ref={groupRef}>{children}</group>;
@@ -259,8 +211,6 @@ export default function Scene3D({ isDarkMode }: { isDarkMode: boolean }) {
             {!isDarkMode && <Stars radius={100} depth={50} count={1000} factor={2} saturation={0} fade speed={1} color="#059669" />}
           </ParallaxRig>
         </Suspense>
-        
-        <OrbitControls enableZoom={false} enablePan={false} maxPolarAngle={Math.PI / 2 + 0.2} minPolarAngle={Math.PI / 2 - 0.2} />
       </Canvas>
       {/* Gradient overlay to make text readable and blend with background */}
       <div className={`absolute inset-0 pointer-events-none transition-colors duration-700 ${isDarkMode ? 'bg-gradient-to-b from-transparent via-black/40 to-black' : 'bg-gradient-to-b from-transparent via-slate-50/40 to-slate-50'}`} />
